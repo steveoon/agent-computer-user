@@ -19,6 +19,19 @@
 | 汇总查询 | `GET /api/v1/recruitment-stats/summary` | 查询 Dashboard 汇总 |
 | 趋势查询 | `GET /api/v1/recruitment-stats/trend` | 查询日趋势 |
 
+如果接入方需要对齐当前 zhipin 浏览器工具的埋点口径，先看 [`docs/ZHIPIN_RECRUITMENT_EVENT_TRACKING_MAP.md`](./ZHIPIN_RECRUITMENT_EVENT_TRACKING_MAP.md)。该文档按工具逐项列出数据来源、触发时机、记录逻辑和对应 Open API 请求体。
+
+## 关键代码入口
+
+| 模块 | 文件 | 说明 |
+|---|---|---|
+| 写入路由 | `app/api/v1/recruitment-events/route.ts` | `POST /api/v1/recruitment-events` |
+| 写入转换服务 | `lib/services/recruitment-event/open-api.ts` | 请求校验、幂等、事件构造、批量 dirty 标记 |
+| 统计汇总路由 | `app/api/v1/recruitment-stats/summary/route.ts` | `GET /api/v1/recruitment-stats/summary` |
+| 统计趋势路由 | `app/api/v1/recruitment-stats/trend/route.ts` | `GET /api/v1/recruitment-stats/trend` |
+| 鉴权入口 | `proxy.ts` | `/api/v1/*` Bearer Token 鉴权，并注入 `x-open-api-allowed-agent-ids` |
+| Agent 授权工具 | `lib/utils/open-api-agent-auth.ts` | 解析并校验允许访问的 `agentId` 范围 |
+
 ## 环境地址
 
 | 环境 | Base URL | 说明 |
@@ -616,9 +629,7 @@ curl -X POST "$OPEN_API_BASE_URL/api/v1/recruitment-events" \
           \"jobId\": 990001,
           \"jobName\": \"接口测试岗位\"
         },
-        \"details\": {
-          \"testRun\": true
-        }
+        \"details\": {}
       }
     ]
   }"
