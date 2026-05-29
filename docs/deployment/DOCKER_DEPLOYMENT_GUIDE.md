@@ -1,32 +1,25 @@
 # Docker部署指南
 
-## 问题修复说明
+## 架构说明
 
-我们已经修复了Puppeteer MCP服务器在Docker容器中的权限问题。主要修改包括：
+Web Docker 镜像只运行 Next.js 应用，**不在容器内打包浏览器二进制**。浏览器自动化通过 **Playwright MCP** 完成，常见部署模式如下：
 
-### 1. Dockerfile更新
+| 模式 | 说明 | 典型场景 |
+|------|------|----------|
+| **CDP** | 容器通过 `CHROME_REMOTE_DEBUGGING_PORT` + `CHROME_HOST` 连接宿主机 Chrome | VPS / Docker 生产部署 |
+| **Extension** | Playwright MCP 使用浏览器扩展 | Electron 本地客户端 |
+| **npx fallback** | 容器内无本地 CLI 时自动 `npx @playwright/mcp` | 开发调试 |
 
-- 预创建了`/app/logs`目录并设置正确的权限
-- 移除了不必要的 Chromium 安装（节省 755MB+ 空间）
-- Puppeteer MCP Server 会自动管理 Chromium
+### 镜像构建要点
 
-### 2. MCP配置更新
+- 预创建 `/app/logs` 目录并设置正确权限
+- 设置 `ELECTRON_SKIP_BINARY_DOWNLOAD=1`、`PUPPETEER_SKIP_DOWNLOAD=true`，跳过桌面/浏览器二进制下载
+- 以非 root 用户 (`nextjs`) 运行，内置 `wget` 供健康检查使用
 
-- 添加了环境变量控制日志级别
-- 配置了Puppeteer使用系统安装的Chromium
-- 尝试禁用文件日志记录
+### 环境变量安全
 
-### 3. Docker Compose配置
-
-- 创建了docker-compose.yml文件简化部署
-- 添加了健康检查
-- 配置了所有必要的环境变量
-
-### 4. 环境变量安全处理
-
-- 更新了`.dockerignore`确保`.env`文件不会被打包进镜像
-- 分离了构建时和运行时的环境变量
-- `NEXT_PUBLIC_`前缀的变量在构建时注入，其他敏感变量在运行时注入
+- `.dockerignore` 确保 `.env` 不会被打包进镜像
+- `NEXT_PUBLIC_*` 在构建时注入；API 密钥等敏感变量仅在运行时通过 compose / `--env-file` 注入
 
 ## 部署方式
 
@@ -178,9 +171,6 @@ OPENAI_API_KEY=your_key_here
 OPENROUTER_API_KEY=your_key_here
 GEMINI_API_KEY=your_key_here
 
-# E2B Desktop
-E2B_API_KEY=your_key_here
-
 # Supabase (可选)
 NEXT_PUBLIC_SUPABASE_URL=your_url_here
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_key_here
@@ -191,6 +181,10 @@ FEISHU_APP_SECRET=your_app_secret
 
 # WeChat Bot Integration (可选)
 WECHAT_BOT_ACCESS_TOKEN=your_token_here
+
+# Playwright MCP - CDP 模式（Docker 连接宿主机 Chrome 时使用）
+# CHROME_REMOTE_DEBUGGING_PORT=9222
+# CHROME_HOST=host.docker.internal
 ```
 
 ## 部署后验证
@@ -266,21 +260,38 @@ WARN[0000] The "OPENAI_API_KEY" variable is not set. Defaulting to a blank strin
      - ./logs:/app/logs
    ```
 
-### 如果Puppeteer无法启动
+### 如果 Playwright MCP 无法连接浏览器
 
-1. **验证Chromium安装**
+Docker 容器默认**不会**在内部启动 Chromium。请确认 Playwright 的运行模式：
+
+1. **CDP 模式（推荐用于 Docker 部署）**
+
+   在宿主机启动带远程调试端口的 Chrome，并在 `.env` 中配置：
 
    ```bash
-   docker-compose exec app sh -c "which chromium-browser"
-   docker-compose exec app sh -c "chromium-browser --version"
+   CHROME_REMOTE_DEBUGGING_PORT=9222
+   CHROME_HOST=host.docker.internal   # docker-compose.local.yml 已配置 extra_hosts
    ```
 
-2. **测试Puppeteer直接运行**
+   验证宿主机 Chrome 是否可达：
+
    ```bash
-   docker-compose exec app sh -c "npx puppeteer-mcp-server --help"
+   curl http://localhost:9222/json/version
    ```
 
-### 调试MCP连接
+2. **验证 Playwright MCP CLI**
+
+   ```bash
+   docker compose exec app sh -c "node node_modules/@playwright/mcp/cli.js --help"
+   # 或本地
+   pnpm test:mcp-connection
+   ```
+
+3. **查看 MCP 初始化日志**
+
+   容器日志中应出现 `Playwright MCP 模式: CDP (...)` 或 `Extension (...)`。
+
+### 调试 MCP 连接
 
 1. **启用详细日志**
 
@@ -293,12 +304,12 @@ WARN[0000] The "OPENAI_API_KEY" variable is not set. Defaulting to a blank strin
    }
    ```
 
-2. **检查MCP状态**
+2. **检查服务状态**
 
-   访问诊断端点：
+   访问健康检查端点：
 
    ```bash
-   curl http://localhost:3000/api/diagnose
+   curl http://localhost:3000/api/health
    ```
 
 ## 性能优化建议
@@ -336,7 +347,7 @@ WARN[0000] The "OPENAI_API_KEY" variable is not set. Defaulting to a blank strin
 2. **定期更新基础镜像**
 
    ```bash
-   docker pull node:18-alpine
+   docker pull node:20-alpine
    docker-compose build --no-cache
    ```
 
@@ -369,7 +380,7 @@ WARN[0000] The "OPENAI_API_KEY" variable is not set. Defaulting to a blank strin
 
 A: Alpine Linux体积小、安全性高，适合生产环境。但需要注意某些Node.js包可能需要额外的依赖。
 
-### Q: macOS 上 Puppeteer 报错 "rosetta error: failed to open elf"
+### Q: macOS 上 Docker 镜像报架构相关错误
 
 A: 这是因为在 Apple Silicon Mac (M1/M2/M3) 上运行 linux/amd64 架构的镜像导致的。
 
@@ -378,30 +389,24 @@ A: 这是因为在 Apple Silicon Mac (M1/M2/M3) 上运行 linux/amd64 架构的�
 1. **使用本地开发专用配置（推荐）**
 
    ```bash
-   # 使用专为 macOS 优化的配置
    docker compose -f docker-compose.local.yml up -d
    ```
 
 2. **直接本地运行（最简单）**
 
    ```bash
-   # 不使用 Docker，直接运行
    pnpm install
    pnpm dev
    ```
 
-3. **临时禁用 Puppeteer**
-   如果暂时不需要 Puppeteer 功能，可以在 `lib/mcp/client-manager.ts` 中设置 `enabled: false`
+3. **浏览器自动化走 CDP**
+   在宿主机启动 Chrome 远程调试，容器通过 `CHROME_HOST=host.docker.internal` 连接，无需在容器内运行浏览器二进制。
 
 **原因说明：**
 
 - Apple Silicon Mac 是 ARM64 架构
 - 生产环境 VPS 通常是 x86_64 (amd64) 架构
-- Puppeteer/Chromium 需要与运行环境架构匹配的二进制文件
-
-### Q: 如何处理中文输入？
-
-A: Dockerfile已包含必要的字体包（ttf-freefont），Chromium应该能够正确处理中文。
+- Web Docker 镜像已跳过浏览器二进制下载，自动化依赖外部 Chrome CDP 或 Electron 客户端
 
 ### Q: 如何更新应用？
 

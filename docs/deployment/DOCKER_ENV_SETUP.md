@@ -43,13 +43,6 @@ DASHSCOPE_API_KEY=your_key
 GEMINI_API_KEY=your_key
 ```
 
-以及：
-
-```bash
-# E2B Desktop (用于桌面自动化)
-E2B_API_KEY=your_key
-```
-
 ## 快速设置步骤
 
 1. **复制环境变量模板**
@@ -72,7 +65,6 @@ E2B_API_KEY=your_key
    ```bash
    # .env 文件内容
    ANTHROPIC_API_KEY=sk-ant-xxxxx
-   E2B_API_KEY=e2b_xxxxx
    ```
 
 4. **运行 Docker Compose**
@@ -88,6 +80,8 @@ E2B_API_KEY=your_key
 - `FEISHU_APP_ID` & `FEISHU_APP_SECRET` - 飞书集成
 - `WECHAT_BOT_ACCESS_TOKEN` - 微信机器人集成
 - `NEXT_PUBLIC_SUPABASE_URL` & `NEXT_PUBLIC_SUPABASE_ANON_KEY` - Supabase 认证
+
+> **已废弃**：`E2B_API_KEY`、`E2B_DISPLAY_PROFILE` 等 E2B 桌面沙箱变量已不再使用，VPS `.env` 中可安全删除。
 
 ## 验证环境变量
 

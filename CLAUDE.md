@@ -129,7 +129,7 @@ z.string({ error: issue => issue.input === undefined ? "Required" : "Invalid" })
 - **feishu** - Send messages to Feishu groups (requires FEISHU_BOT_WEBHOOK)
 
 ### Automation Tools
-- **bash** - Execute commands with safety features (E2B sandbox or local preview)
+- **bash** - Propose local commands through the HITL confirmation flow
 - **screenshot** - Screenshot tool via Playwright MCP
 - **analyze_screenshot** - AI-powered screenshot analysis
 
@@ -151,7 +151,6 @@ z.string({ error: issue => issue.input === undefined ? "Required" : "Invalid" })
 
 ### Endpoints
 - `/test-llm-reply` - Web interface for LLM smart reply testing
-- `/api/diagnose` - E2B diagnostic tools
 - `/api/health` - Health check endpoint
 
 ### TypeScript Config
@@ -162,8 +161,7 @@ z.string({ error: issue => issue.input === undefined ? "Required" : "Invalid" })
 
 - Primary language for recruitment scenarios
 - UTF-8 encoding throughout
-- Desktop automation: Chinese IME handling in E2B, resolution fixed at 1024x768
-- Reference `docs/CHINESE_INPUT_GUIDE.md` for input issues
+- Local automation: Playwright/MCP browser flows plus HITL command execution
 
 ## Authentication & Security
 
@@ -179,9 +177,6 @@ z.string({ error: issue => issue.input === undefined ? "Required" : "Invalid" })
 ANTHROPIC_API_KEY=your_key
 DASHSCOPE_API_KEY=your_key  # Qwen models
 
-# E2B Desktop
-E2B_API_KEY=your_key
-
 # Optional
 DEEPSEEK_API_KEY, OPENROUTER_API_KEY, GEMINI_API_KEY
 NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -191,9 +186,10 @@ DULIDAY_TOKEN, EXA_API_KEY
 
 ## Advanced Features
 
-### Desktop Automation (E2B)
-- `lib/e2b/tool.ts` - Computer use tools with screen capture
-- Automatic resource cleanup on termination
+### Local Automation
+- `lib/tools/tool-registry.ts` maps prompt types to enabled tools.
+- `lib/tools/bash-tool.ts` defines the local HITL command tool contract.
+- Playwright/MCP-backed tools handle browser and platform automation.
 
 ### MCP Integration
 - Singleton manager for client lifecycle (`lib/mcp/client-manager.ts`)
@@ -348,7 +344,7 @@ catch (error) {
 
 1. **Config**: 企微智能bot平台通过 `/api/v1/chat` context 传入 → Components (本地开发: `ConfigInitializer` → `configService.getConfig()`)
 2. **Smart Reply**: Message → `@roll-agent/smart-reply-agent/pipeline` (turn planning → context → reply → gate validation) → adapter adds classification compat
-3. **Computer Use**: Action → E2B tools → Desktop → Screenshot/result
+3. **Local Automation**: Action → Tool Registry → Local Tool/MCP → Result
 4. **Brand Management**: Database → Server Actions → Zustand → Admin UI
 5. **LLM-Guided Config**: User chat → `reply_policy_read` → `reply_policy_ask` (HITL loop) → `reply_policy_save` → client-side IndexedDB write
 
@@ -356,7 +352,7 @@ catch (error) {
 
 - Check configuration state before accessing brand/prompt data
 - Follow two-phase AI pattern for intelligent features
-- Test Chinese input when modifying desktop automation
+- Test Playwright/MCP behavior when modifying browser automation
 - Run `npx tsc --noEmit` before committing
 - When tests fail, analyze business logic first (don't just modify tests to pass)
 - **`configService` is client-only** (LocalForage/IndexedDB) — never call from server-side tool `execute`. Use tool message components' `useEffect` for client-side persistence

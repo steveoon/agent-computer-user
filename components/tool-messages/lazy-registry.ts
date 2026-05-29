@@ -5,7 +5,6 @@
  * 组件在首次使用时才会被加载
  */
 import {
-  Camera,
   ScrollText,
   MessageCircle,
   MessageSquare,
@@ -24,6 +23,7 @@ import {
   HandshakeIcon,
   Eye,
   FileSearch,
+  Camera,
   Sliders,
   MessageSquareDashed,
   Save,
@@ -32,12 +32,6 @@ import { themes, type LazyToolConfig } from "./types";
 
 // 懒加载工具注册表
 export const lazyToolRegistry: Record<string, LazyToolConfig> = {
-  computer: {
-    icon: Camera,
-    defaultTheme: themes.zinc,
-    loader: () =>
-      import("./computer-tool").then(m => ({ default: m.ComputerToolMessage })),
-  },
   bash: {
     icon: ScrollText,
     defaultTheme: themes.zinc,

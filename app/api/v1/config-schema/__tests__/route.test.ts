@@ -34,16 +34,6 @@ describe("GET /api/v1/config-schema", () => {
     expect(context).toHaveProperty("defaultWechatId");
   });
 
-  it("应该包含 sandboxId 字段说明", async () => {
-    const response = await GET();
-    const data = await response.json();
-
-    expect(data.data).toHaveProperty("sandboxId");
-    expect(data.data.sandboxId).toHaveProperty("type");
-    expect(data.data.sandboxId).toHaveProperty("required");
-    expect(data.data.sandboxId).toHaveProperty("description");
-  });
-
   it("应该包含 toolContext 字段说明", async () => {
     const response = await GET();
     const data = await response.json();
@@ -82,13 +72,6 @@ describe("GET /api/v1/config-schema", () => {
     const data = await response.json();
 
     expect(data.data.context.dulidayToken.required).toBe("按工具需要");
-  });
-
-  it("sandboxId 应该标记为特定条件下必需", async () => {
-    const response = await GET();
-    const data = await response.json();
-
-    expect(data.data.sandboxId.required).toBe("当启用 requiresSandbox 工具时");
   });
 
   it("应该包含新增的 systemPrompts 字段", async () => {
@@ -169,7 +152,7 @@ describe("GET /api/v1/config-schema", () => {
       const descriptionTopLevelFields = Object.keys(data.data);
 
       // 只验证我们在描述中包含的顶层字段
-      const expectedTopLevelFields = ["context", "sandboxId", "toolContext"];
+      const expectedTopLevelFields = ["context", "toolContext"];
 
       expectedTopLevelFields.forEach(field => {
         expect(schemaTopLevelFields).toContain(field);

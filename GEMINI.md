@@ -9,7 +9,7 @@ This file provides high-level context, architectural guidelines, and operational
 **Purpose**: Enterprise-grade AI recruitment assistant and office automation platform.
 **Key Features**:
 - **Smart Replies**: Two-phase AI (Classification -> Generation) for recruitment scenarios.
-- **Computer Use**: Desktop automation via Claude 3.5 Sonnet and E2B sandbox.
+- **Local Automation**: Browser automation and local HITL tools for recruitment workflows.
 - **Multi-Agent**: Isolated browser sessions for managing multiple accounts (Boss Zhipin, etc.).
 - **Integration**: Supports Feishu, WeChat, and HR systems (Duliday).
 
@@ -19,7 +19,7 @@ This file provides high-level context, architectural guidelines, and operational
 - **Styling**: Tailwind CSS, Shadcn UI.
 - **Database**: PostgreSQL (via Drizzle ORM).
 - **AI**: Vercel AI SDK, Anthropic (Primary), Qwen/OpenAI/Google (Secondary).
-- **Infrastructure**: Docker, E2B (Sandbox), Supabase (Optional Auth/DB).
+- **Infrastructure**: Docker, Supabase (Optional Auth/DB).
 - **State Management**: Zustand, LocalForage (Persistence).
 
 ## Architecture & Patterns
@@ -83,7 +83,6 @@ All API endpoints (`app/api/v1/*`) MUST use the unified error system in `lib/err
 - `docs/` - Comprehensive documentation (Architecture, API, Guides).
 - `hooks/` - Custom React hooks.
 - `lib/` - Core logic, Services, Stores, Tools, Utils.
-  - `lib/e2b/` - Desktop automation logic.
   - `lib/model-registry/` - AI Provider adapters.
   - `lib/tools/` - Business logic tools (Yupao, Duliday, etc.).
 - `scripts/` - DevOps and automation scripts.
@@ -95,15 +94,15 @@ All API endpoints (`app/api/v1/*`) MUST use the unified error system in `lib/err
     - `ConfigInitializer` component ensures data is loaded.
     - **Do not** hardcode prompts; use the `configService`.
 
-2.  **Desktop Automation**:
-    - Uses E2B sandbox.
-    - Resolution fixed at 1024x768.
-    - **Chinese Input**: Requires special handling (see `docs/CHINESE_INPUT_GUIDE.md`).
+2.  **Local Automation**:
+    - Browser automation is implemented through Playwright/MCP and platform-specific tools.
+    - `bash` uses a local HITL flow: the model proposes the command, and the client executes only after user confirmation.
+    - Platform automation should live under `lib/tools/` and expose required context through the tool registry.
 
 3.  **Security**:
     - Secrets go in `.env.local`.
     - `NEXT_PUBLIC_` prefix only for client-safe vars.
-    - Dangerous commands are blacklisted/sandboxed.
+    - Local command execution must stay behind explicit user confirmation.
 
 4.  **Convention**:
     - **Language**: Code comments in English; UI/Business Logic content in Chinese (Target audience).

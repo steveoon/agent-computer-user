@@ -12,7 +12,6 @@ interface ChatInputFormProps {
   input: string;
   handleInputChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   handleSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
-  isInitializing: boolean;
   isLoading: boolean;
   status: "ready" | "error" | "submitted" | "streaming";
   stop: () => void;
@@ -31,7 +30,6 @@ export function ChatInputForm({
   input,
   handleInputChange,
   handleSubmit,
-  isInitializing,
   isLoading,
   status,
   stop,
@@ -84,7 +82,7 @@ export function ChatInputForm({
     <div className="flex-shrink-0">
       {/* PromptSuggestions 始终显示在输入框上方 */}
       <PromptSuggestions
-        disabled={isInitializing || !isAuthenticated}
+        disabled={!isAuthenticated}
         submitPrompt={handlePromptClick}
       />
 
@@ -112,7 +110,6 @@ export function ChatInputForm({
           <Input
             handleInputChange={handleInputChange}
             input={input}
-            isInitializing={isInitializing}
             isLoading={isLoading}
             status={status}
             stop={stop}

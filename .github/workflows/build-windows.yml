@@ -35,7 +35,6 @@ jobs:
           GEMINI_API_KEY="${{ secrets.GEMINI_API_KEY }}"
           MOONSHOT_API_KEY="${{ secrets.MOONSHOT_API_KEY }}"
           OPENROUTER_API_KEY="${{ secrets.OPENROUTER_API_KEY }}"
-          E2B_API_KEY="${{ secrets.E2B_API_KEY }}"
           SUPABASE_URL="${{ secrets.SUPABASE_URL }}"
           SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
           NEXT_PUBLIC_SUPABASE_URL="${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}"

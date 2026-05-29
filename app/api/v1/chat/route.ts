@@ -84,7 +84,6 @@ export async function POST(req: Request) {
       allowedTools,
       toolContext,
       contextStrategy = "error",
-      sandboxId,
       context = {},
       thinking,
       validateOnly = false,
@@ -129,7 +128,6 @@ export async function POST(req: Request) {
       providerConfigs: context.modelConfig?.providerConfigs || DEFAULT_PROVIDER_CONFIGS,
     };
     const toolCreationContext = {
-      sandboxId: sandboxId ?? null,
       preferredBrand: context.preferredBrand,
       brandPriorityStrategy: context.brandPriorityStrategy,
       modelConfig: effectiveModelConfig,

@@ -3,7 +3,7 @@
  * 集中管理所有AI工具的创建、注册和过滤
  */
 
-import { bashTool, computerTool } from "@/lib/e2b/tool";
+import { bashTool } from "./bash-tool";
 import { feishuBotTool } from "./feishu-bot-tool";
 import { analyzeScreenshotTool } from "./analyze-screenshot.tool";
 import { screenshotTool } from "./screenshot.tool";
@@ -42,34 +42,12 @@ import { safeCreateTool, createToolDefinition } from "@/types/tool-common";
  * Note: 使用 ToolDefinition 而不指定泛型，允许工具有各自的输入输出类型
  */
 const TOOL_REGISTRY: Record<string, ToolDefinition> = {
-  // ===== 沙盒工具 =====
-  computer: createToolDefinition({
-    name: "computer",
-    description: "E2B沙盒中的计算机控制工具",
-    category: "sandbox",
-    requiresSandbox: true,
-    requiredContext: ["sandboxId"],
-    create: ctx => {
-      // 只有当 sandboxId 存在时才创建
-      if (!ctx.sandboxId) return null;
-      return computerTool(
-        ctx.sandboxId,
-        ctx.preferredBrand || "",
-        ctx.modelConfig || DEFAULT_MODEL_CONFIG,
-        ctx.configData,
-        ctx.replyPolicy,
-        ctx.defaultWechatId
-      );
-    },
-  }),
-
   // ===== 通用工具 =====
   bash: createToolDefinition({
     name: "bash",
     description: "Bash命令执行工具",
     category: "universal",
-    requiresSandbox: false,
-    create: ctx => bashTool(ctx.sandboxId || undefined),
+    create: () => bashTool(),
   }),
 
   // ===== 通信工具 =====
@@ -77,7 +55,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "feishu",
     description: "飞书机器人消息工具",
     category: "communication",
-    requiresSandbox: false,
     create: () => feishuBotTool(),
   }),
 
@@ -85,7 +62,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "wechat",
     description: "微信机器人消息工具",
     category: "communication",
-    requiresSandbox: false,
     create: () => weChatBotTool(),
   }),
 
@@ -94,7 +70,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "job_posting_generator",
     description: "职位发布生成器",
     category: "business",
-    requiresSandbox: false,
     create: ctx => jobPostingGeneratorTool(ctx.preferredBrand, ctx.configData),
   }),
 
@@ -102,7 +77,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "zhipin_reply_generator",
     description: "智聘智能回复生成器",
     category: "business",
-    requiresSandbox: false,
     requiredContext: ["configData", "replyPolicy"],
     contextSchemas: {
       configData: ZhipinDataSchema,
@@ -126,7 +100,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "analyze_screenshot",
     description: "截图分析工具，使用AI分析截图内容",
     category: "automation",
-    requiresSandbox: false,
     create: () => analyzeScreenshotTool(),
   }),
 
@@ -134,7 +107,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "screenshot",
     description: "Playwright浏览器截图工具",
     category: "automation",
-    requiresSandbox: false,
     create: () => screenshotTool(),
   }),
 
@@ -143,7 +115,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "zhipin_get_unread_candidates_improved",
     description: "获取智聘未读候选人",
     category: "automation",
-    requiresSandbox: false,
     create: () => zhipinTools.getUnreadCandidatesImproved,
   }),
 
@@ -151,7 +122,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "zhipin_open_candidate_chat_improved",
     description: "打开智聘候选人聊天",
     category: "automation",
-    requiresSandbox: false,
     create: () => zhipinTools.openCandidateChatImproved,
   }),
 
@@ -159,7 +129,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "zhipin_send_message",
     description: "发送智聘消息",
     category: "automation",
-    requiresSandbox: false,
     create: () => zhipinTools.sendMessage(),
   }),
 
@@ -167,7 +136,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "zhipin_get_chat_details",
     description: "获取智聘聊天详情",
     category: "automation",
-    requiresSandbox: false,
     create: () => zhipinTools.getChatDetails(),
   }),
 
@@ -175,7 +143,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "zhipin_exchange_wechat",
     description: "交换微信",
     category: "automation",
-    requiresSandbox: false,
     create: () => zhipinTools.exchangeWechat(),
   }),
 
@@ -183,7 +150,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "zhipin_get_username",
     description: "获取智聘用户名",
     category: "automation",
-    requiresSandbox: false,
     create: () => zhipinTools.getUsername,
   }),
 
@@ -191,7 +157,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "zhipin_say_hello",
     description: "Boss直聘批量打招呼",
     category: "automation",
-    requiresSandbox: false,
     create: () => zhipinTools.sayHelloSimple(),
   }),
 
@@ -199,7 +164,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "zhipin_get_candidate_list",
     description: "获取Boss直聘候选人列表",
     category: "automation",
-    requiresSandbox: false,
     create: () => zhipinTools.getCandidateList(),
   }),
 
@@ -207,7 +171,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "zhipin_open_resume",
     description: "打开Boss直聘候选人简历",
     category: "automation",
-    requiresSandbox: false,
     create: () => zhipinTools.openResume(),
   }),
 
@@ -215,7 +178,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "zhipin_locate_resume_canvas",
     description: "定位Boss直聘简历Canvas位置",
     category: "automation",
-    requiresSandbox: false,
     create: () => zhipinTools.locateResumeCanvas(),
   }),
 
@@ -223,7 +185,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "zhipin_close_resume_detail",
     description: "关闭Boss直聘简历详情弹窗",
     category: "automation",
-    requiresSandbox: false,
     create: () => zhipinTools.closeResumeDetail(),
   }),
 
@@ -232,7 +193,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "yupao_get_unread_messages",
     description: "获取约聘未读消息",
     category: "automation",
-    requiresSandbox: false,
     create: () => yupaoTools.getUnreadMessages,
   }),
 
@@ -240,7 +200,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "yupao_open_candidate_chat",
     description: "打开约聘候选人聊天",
     category: "automation",
-    requiresSandbox: false,
     create: () => yupaoTools.openCandidateChat,
   }),
 
@@ -248,7 +207,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "yupao_get_chat_details",
     description: "获取约聘聊天详情",
     category: "automation",
-    requiresSandbox: false,
     create: () => yupaoTools.getChatDetails,
   }),
 
@@ -256,7 +214,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "yupao_send_message",
     description: "发送约聘消息",
     category: "automation",
-    requiresSandbox: false,
     create: () => yupaoTools.sendMessage,
   }),
 
@@ -264,7 +221,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "yupao_exchange_wechat",
     description: "约聘交换微信",
     category: "automation",
-    requiresSandbox: false,
     create: () => yupaoTools.exchangeWechat,
   }),
 
@@ -272,7 +228,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "yupao_get_username",
     description: "获取约聘用户名",
     category: "automation",
-    requiresSandbox: false,
     create: () => yupaoTools.getUsername,
   }),
 
@@ -280,7 +235,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "yupao_get_candidate_list",
     description: "获取约聘候选人列表",
     category: "automation",
-    requiresSandbox: false,
     create: () => yupaoTools.getCandidateList,
   }),
 
@@ -288,7 +242,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "yupao_say_hello",
     description: "约聘批量打招呼",
     category: "automation",
-    requiresSandbox: false,
     create: () => yupaoTools.sayHello,
   }),
 
@@ -297,7 +250,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "duliday_job_list",
     description: "Duliday职位列表",
     category: "business",
-    requiresSandbox: false,
     requiredContext: ["dulidayToken"],
     create: ctx => dulidayJobListTool(ctx.dulidayToken, ctx.preferredBrand),
   }),
@@ -306,7 +258,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "duliday_job_details",
     description: "Duliday职位详情",
     category: "business",
-    requiresSandbox: false,
     requiredContext: ["dulidayToken"],
     create: ctx => dulidayJobDetailsTool(ctx.dulidayToken),
   }),
@@ -315,7 +266,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "duliday_interview_booking",
     description: "Duliday面试预约",
     category: "business",
-    requiresSandbox: false,
     requiredContext: ["dulidayToken"],
     create: ctx => dulidayInterviewBookingTool(ctx.dulidayToken),
   }),
@@ -324,7 +274,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "duliday_bi_report",
     description: "Duliday BI报表",
     category: "business",
-    requiresSandbox: false,
     create: () => dulidayBiReportTool(),
   }),
 
@@ -332,7 +281,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "duliday_bi_refresh",
     description: "Duliday BI刷新",
     category: "business",
-    requiresSandbox: false,
     create: () => dulidayBiRefreshTool(),
   }),
 
@@ -341,7 +289,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "reply_policy_read",
     description: "读取当前回复策略配置",
     category: "business",
-    requiresSandbox: false,
     create: ctx => replyPolicyReadTool(ctx.replyPolicyDraftContext, ctx.replyPolicy),
   }),
 
@@ -349,7 +296,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "reply_policy_ask",
     description: "策略配置引导提问（HITL）",
     category: "business",
-    requiresSandbox: false,
     create: () => replyPolicyAskTool(),
   }),
 
@@ -357,7 +303,6 @@ const TOOL_REGISTRY: Record<string, ToolDefinition> = {
     name: "reply_policy_save",
     description: "保存回复策略配置",
     category: "business",
-    requiresSandbox: false,
     create: ctx => replyPolicySaveTool(ctx.replyPolicyDraftContext),
   }),
 };
@@ -378,28 +323,52 @@ export type OpenApiPromptType = typeof OPEN_API_PROMPT_TYPES[number];
 /**
  * 根据系统提示词定义可用的工具
  */
+const BOSS_LOCAL_AUTOMATION_TOOLS = [
+  // 通用工具
+  "bash",
+  "feishu",
+  "wechat",
+  // 自动化工具
+  "screenshot",
+  "analyze_screenshot",
+  // 业务工具
+  "job_posting_generator",
+  "zhipin_reply_generator",
+  "duliday_job_list",
+  "duliday_job_details",
+  "duliday_interview_booking",
+  "duliday_bi_report",
+  "duliday_bi_refresh",
+  // Zhipin自动化
+  "zhipin_get_unread_candidates_improved",
+  "zhipin_open_candidate_chat_improved",
+  "zhipin_send_message",
+  "zhipin_get_chat_details",
+  "zhipin_exchange_wechat",
+  "zhipin_get_username",
+  "zhipin_say_hello",
+  "zhipin_get_candidate_list",
+  "zhipin_open_resume",
+  "zhipin_locate_resume_canvas",
+  "zhipin_close_resume_detail",
+  // Yupao自动化
+  "yupao_get_unread_messages",
+  "yupao_open_candidate_chat",
+  "yupao_get_chat_details",
+  "yupao_send_message",
+  "yupao_exchange_wechat",
+  "yupao_get_username",
+  "yupao_get_candidate_list",
+  "yupao_say_hello",
+  // 策略配置
+  "reply_policy_read",
+  "reply_policy_ask",
+  "reply_policy_save",
+] as const;
+
 const PROMPT_TOOL_MAPPING: Record<string, string[]> = {
-  // Boss直聘E2B版 - 使用E2B桌面自动化
-  bossZhipinSystemPrompt: [
-    // 通用工具
-    "bash",
-    "feishu",
-    "wechat",
-    // 沙盒工具
-    "computer",
-    // 业务工具
-    "job_posting_generator",
-    "zhipin_reply_generator",
-    "duliday_job_list",
-    "duliday_job_details",
-    "duliday_interview_booking",
-    "duliday_bi_report",
-    "duliday_bi_refresh",
-    // 策略配置
-    "reply_policy_read",
-    "reply_policy_ask",
-    "reply_policy_save",
-  ],
+  // 历史兼容：旧 Boss 直聘 promptId 现在使用本地 Playwright 自动化工具集
+  bossZhipinSystemPrompt: [...BOSS_LOCAL_AUTOMATION_TOOLS],
 
   // Boss直聘本地版 - 使用Playwright自动化
   bossZhipinLocalSystemPrompt: [
@@ -445,14 +414,12 @@ const PROMPT_TOOL_MAPPING: Record<string, string[]> = {
     "reply_policy_save",
   ],
 
-  // 通用计算机使用 - 包含E2B和Playwright，但不包含Boss直聘业务工具
+  // 通用浏览器/页面辅助工具，不包含招聘业务工具
   generalComputerSystemPrompt: [
     // 通用工具
     "bash",
     "feishu",
     "wechat",
-    // 沙盒工具
-    "computer",
     // 自动化工具
     "screenshot",
     "analyze_screenshot",
@@ -552,15 +519,6 @@ export function getToolsByCategory(category: ToolCategory): string[] {
 }
 
 /**
- * 获取需要沙盒的工具
- */
-export function getSandboxRequiredTools(): string[] {
-  return Object.entries(TOOL_REGISTRY)
-    .filter(([_, def]) => def.requiresSandbox)
-    .map(([name]) => name);
-}
-
-/**
  * 检查某个工具是否在指定提示词下可用
  */
 export function isToolAllowed(toolName: string, activeSystemPrompt: SystemPromptType): boolean {
@@ -587,20 +545,18 @@ export function getToolRegistry(): Readonly<Record<string, ToolDefinition>> {
 
 /**
  * 获取工具元数据列表（用于 /api/v1/tools 接口）
- * 返回工具名称、描述、分类、是否需要沙盒、必需的上下文字段
+ * 返回工具名称、描述、分类、必需的上下文字段
  */
 export function getToolMetadataList(): Array<{
   name: string;
   description: string;
   category: string;
-  requiresSandbox: boolean;
   requiredContext: string[];
 }> {
   return Object.entries(TOOL_REGISTRY).map(([name, definition]) => ({
     name,
     description: definition.description,
     category: definition.category,
-    requiresSandbox: definition.requiresSandbox || false,
     requiredContext: definition.requiredContext || [],
   }));
 }
@@ -610,7 +566,6 @@ export function getToolMetadataList(): Array<{
  */
 export function getToolMetadata(toolName: string): {
   name: string;
-  requiresSandbox: boolean;
   requiredContext: string[];
   description?: string;
 } | null {
@@ -619,7 +574,6 @@ export function getToolMetadata(toolName: string): {
 
   return {
     name: toolName,
-    requiresSandbox: definition.requiresSandbox || false,
     requiredContext: definition.requiredContext || [],
     description: definition.description,
   };

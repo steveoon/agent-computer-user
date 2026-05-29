@@ -1,5 +1,4 @@
 import {
-  Camera,
   ScrollText,
   MessageCircle,
   MessageSquare,
@@ -18,8 +17,8 @@ import {
   HandshakeIcon,
   Eye,
   FileSearch,
+  Camera,
 } from "lucide-react";
-import { ComputerToolMessage } from "./computer-tool";
 import { BashToolMessage } from "./bash-tool";
 import { FeishuToolMessage } from "./feishu-tool";
 import { WechatToolMessage } from "./wechat-tool";
@@ -44,11 +43,6 @@ import { themes, type ToolConfig } from "./types";
 
 // 工具注册表
 export const toolRegistry: Record<string, ToolConfig> = {
-  computer: {
-    icon: Camera,
-    defaultTheme: themes.zinc,
-    render: ComputerToolMessage,
-  },
   bash: {
     icon: ScrollText,
     defaultTheme: themes.zinc,

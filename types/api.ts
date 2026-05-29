@@ -21,14 +21,11 @@ import { BrandPriorityStrategySchema } from "./config";
  * Chat API 请求体 Schema
  * 用于 POST /api/chat 接口
  *
- * 注意：sandboxId 是可选的
- * - 当需要使用 computerTool 等沙盒工具时，必须提供有效的 sandboxId
- * - 对于纯文本对话或不需要沙盒的工具，可以不提供或设为 null
+ * 注意：请求体仅包含聊天和工具上下文，不再携带远程桌面会话信息。
  */
 export const ChatRequestBodySchema = z.object({
   // 必需字段
   messages: z.array(z.unknown()), // UIMessage[] - Zod 无法验证复杂的 AI SDK 类型
-  sandboxId: z.string().nullable(), // null 表示不使用沙盒
 
   // 可选字段
   preferredBrand: z.string().optional(),
@@ -52,7 +49,6 @@ export const ChatRequestBodySchema = z.object({
 export interface ChatRequestBody {
   // 必需字段
   messages: UIMessage[];
-  sandboxId: string | null; // null 表示不需要沙盒功能
 
   // 可选字段
   preferredBrand?: string;
@@ -310,9 +306,6 @@ export const OpenChatRequestSchema = z.object({
     .default("error")
     .describe("上下文缺失处理策略"),
 
-  // 沙盒
-  sandboxId: z.string().nullable().optional().describe("E2B 沙盒ID"),
-
   // 通用上下文
   context: z
     .object({
@@ -374,9 +367,6 @@ export interface OpenChatRequest {
   allowedTools?: string[];
   toolContext?: ToolContextMap;
   contextStrategy?: ContextStrategy;
-
-  // 沙盒
-  sandboxId?: string | null;
 
   // 通用上下文
   context?: {

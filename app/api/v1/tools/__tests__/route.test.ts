@@ -34,20 +34,17 @@ describe("GET /api/v1/tools", () => {
       expect(tool).toHaveProperty("name");
       expect(tool).toHaveProperty("description");
       expect(tool).toHaveProperty("category");
-      expect(tool).toHaveProperty("requiresSandbox");
 
       const t = tool as {
         name: string;
         description: string;
         category: string;
-        requiresSandbox: boolean;
         requiredContext?: string[];
       };
 
       expect(typeof t.name).toBe("string");
       expect(typeof t.description).toBe("string");
       expect(typeof t.category).toBe("string");
-      expect(typeof t.requiresSandbox).toBe("boolean");
 
       if (t.requiredContext) {
         expect(Array.isArray(t.requiredContext)).toBe(true);
@@ -64,20 +61,6 @@ describe("GET /api/v1/tools", () => {
 
     // 应该包含一些基础工具
     expect(toolNames).toContain("bash");
-  });
-
-  it("requiresSandbox=true 的工具应该有 sandboxId 在 requiredContext 中", async () => {
-    const response = await GET();
-    const data = await response.json();
-
-    const tools = data.data.tools;
-
-    tools.forEach((tool: { name: string; requiresSandbox: boolean; requiredContext?: string[] }) => {
-      if (tool.requiresSandbox) {
-        expect(tool.requiredContext).toBeDefined();
-        expect(tool.requiredContext).toContain("sandboxId");
-      }
-    });
   });
 
   it("应该提供有用的描述信息", async () => {

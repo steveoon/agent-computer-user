@@ -25,7 +25,7 @@ server {
     keepalive_requests 100;
 
     # 针对同步 API 的特殊 location 块（优先级更高）
-    location ~ ^/api/(sync|diagnose) {
+    location ~ ^/api/sync {
         proxy_pass http://127.0.0.1:4000;
         proxy_http_version 1.1;
 
