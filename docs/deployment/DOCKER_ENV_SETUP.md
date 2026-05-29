@@ -81,6 +81,8 @@ GEMINI_API_KEY=your_key
 - `WECHAT_BOT_ACCESS_TOKEN` - 微信机器人集成
 - `NEXT_PUBLIC_SUPABASE_URL` & `NEXT_PUBLIC_SUPABASE_ANON_KEY` - Supabase 认证
 
+> **已废弃**：`E2B_API_KEY`、`E2B_DISPLAY_PROFILE` 等 E2B 桌面沙箱变量已不再使用，VPS `.env` 中可安全删除。
+
 ## 验证环境变量
 
 运行以下命令检查环境变量是否正确加载：

@@ -61,8 +61,8 @@
 - **通信工具**：
   - 飞书群机器人（支持富文本消息）
   - 企业微信机器人（支持图片附件）
-- **MCP协议**：支持Model Context Protocol，集成Puppeteer、Google Maps等
-- **浏览器自动化**：Puppeteer集成，支持网页抓取和自动化测试
+- **MCP协议**：支持 Model Context Protocol，集成 Playwright、Google Maps 等
+- **浏览器自动化**：Playwright MCP 集成，支持网页抓取和招聘平台自动化
 
 ### 🚀 技术架构亮点
 
@@ -358,9 +358,10 @@ curl http://localhost:3000/api/health  # 健康检查
 
 ### 常见问题
 
-1. **Puppeteer在macOS上报错**
+1. **Docker 在 macOS 上报架构错误**
    - 使用 `docker-compose.local.yml` 替代
-   - 或安装Chrome: `pnpm playwright install chromium`
+   - 或本地直接运行：`pnpm dev`
+   - 浏览器自动化通过 CDP 连接宿主机 Chrome，无需在容器内安装 Chromium
 
 2. **配置不生效**
    - 清除浏览器IndexedDB

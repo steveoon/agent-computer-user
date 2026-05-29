@@ -162,7 +162,6 @@ z.string({ error: issue => issue.input === undefined ? "Required" : "Invalid" })
 - Primary language for recruitment scenarios
 - UTF-8 encoding throughout
 - Local automation: Playwright/MCP browser flows plus HITL command execution
-- Reference `docs/CHINESE_INPUT_GUIDE.md` for input issues
 
 ## Authentication & Security
 

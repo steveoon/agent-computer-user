@@ -7,7 +7,7 @@ services:
     container_name: ai-computer-use
     ports:
       - "4000:3000"
-    # 添加 Chrome 运行所需的安全配置
+    # 可选：仅在容器内直接启动浏览器时需要；生产环境推荐 CDP 连接宿主机 Chrome
     cap_add:
       - SYS_ADMIN
     security_opt:
@@ -38,7 +38,9 @@ services:
       # Database
       - DATABASE_URL=${DATABASE_URL}
 
-      # Playwright MCP Configuration
+      # Playwright MCP（CDP 模式，VPS 宿主机 Chrome 需开启远程调试）
+      # - CHROME_REMOTE_DEBUGGING_PORT=9222
+      # - CHROME_HOST=127.0.0.1
 
       # Node Environment
       - NODE_ENV=production

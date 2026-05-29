@@ -15,7 +15,7 @@ services:
     image: ai-computer-use:local
     ports:
       - "3000:3000"
-    # 添加 Chrome 运行所需的安全配置
+    # 可选：仅在容器内直接启动浏览器时需要；CDP 模式连接宿主机 Chrome 时可省略
     cap_add:
       - SYS_ADMIN
     security_opt:
@@ -46,7 +46,9 @@ services:
       # Duliday Integration
       - DULIDAY_TOKEN=${DULIDAY_TOKEN}
 
-      # Playwright MCP Configuration
+      # Playwright MCP（CDP 模式，docker-compose.local.yml 已配置 host.docker.internal）
+      # - CHROME_REMOTE_DEBUGGING_PORT=9222
+      # - CHROME_HOST=host.docker.internal
 
       # Node Environment
       - NODE_ENV=development
