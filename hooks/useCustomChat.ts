@@ -29,12 +29,7 @@ function getChatBodyForId(chatId: string): Record<string, unknown> {
   return chatBodyStore.get(chatId) ?? {};
 }
 
-interface UseCustomChatProps {
-  sandboxId: string | null;
-  sandboxStatus: "running" | "paused" | "unknown";
-}
-
-export function useCustomChat({ sandboxId, sandboxStatus: _sandboxStatus }: UseCustomChatProps) {
+export function useCustomChat() {
   // 🔐 用户认证状态
   const { isAuthenticated } = useAuthStore();
 
@@ -125,15 +120,15 @@ export function useCustomChat({ sandboxId, sandboxStatus: _sandboxStatus }: UseC
   // 🎯 存储最后的 finishReason，用于判断是否需要显示"继续"按钮
   const [lastFinishReason, setLastFinishReason] = useState<FinishReason>(null);
 
-  // 🎯 生成稳定的聊天 ID（如果没有 sandboxId）
+  // 🎯 生成稳定的聊天 ID
   const [stableChatId] = useState(() => `chat-${crypto.randomUUID()}`);
-  const chatId = sandboxId || stableChatId;
+  const chatId = stableChatId;
 
   // 🔧 HITL 修复：用模块级 Map 存储最新的请求体数据，供 DefaultChatTransport.body 读取
   // 这样 HITL 恢复（addToolOutput + sendMessage()）时也能带上 modelConfig 等上下文
   // 使用模块级 chatBodyStore 而非 useRef，避免 react-hooks/refs 在 useState 初始化器中报错
   useEffect(() => {
-    const body: Record<string, unknown> = { sandboxId: sandboxId || null };
+    const body: Record<string, unknown> = {};
     if (currentBrand) body.preferredBrand = currentBrand;
     if (brandPriorityStrategy) body.brandPriorityStrategy = brandPriorityStrategy;
     body.modelConfig = { chatModel, classifyModel, replyModel, providerConfigs };
@@ -149,7 +144,7 @@ export function useCustomChat({ sandboxId, sandboxStatus: _sandboxStatus }: UseC
     return () => { chatBodyStore.delete(chatId); };
   }, [
     chatId,
-    sandboxId, currentBrand, brandPriorityStrategy,
+    currentBrand, brandPriorityStrategy,
     chatModel, classifyModel, replyModel, providerConfigs,
     configData, systemPrompts, replyPolicy, activeSystemPrompt,
     dulidayToken, defaultWechatId, maxSteps, agentId,
@@ -198,7 +193,7 @@ export function useCustomChat({ sandboxId, sandboxStatus: _sandboxStatus }: UseC
   const { sendFeishuNotification } = useFeishuNotification({
     append: async (message: { role: "user"; content: string }) => {
       // 构建简化的请求体
-      const requestBody: Record<string, unknown> = { sandboxId: sandboxId || null };
+      const requestBody: Record<string, unknown> = {};
 
       // 构建 modelConfig 对象
       const modelConfig = {
@@ -429,9 +424,7 @@ export function useCustomChat({ sandboxId, sandboxStatus: _sandboxStatus }: UseC
 
       // 发送消息 (AI SDK v5 格式 - sendMessage 使用简化格式)
       // 简化 body 参数，只传递必要的数据
-      const requestBody: Record<string, unknown> = {
-        sandboxId: sandboxId || null,
-      };
+      const requestBody: Record<string, unknown> = {};
 
       // 构建 modelConfig 对象
       const modelConfig = {
@@ -469,7 +462,6 @@ export function useCustomChat({ sandboxId, sandboxStatus: _sandboxStatus }: UseC
       messages,
       setMessages,
       input,
-      sandboxId,
       currentBrand,
       brandPriorityStrategy,
       chatModel,
@@ -493,7 +485,7 @@ export function useCustomChat({ sandboxId, sandboxStatus: _sandboxStatus }: UseC
       // sendMessage 只支持 user 角色，assistant 消息需要通过 setMessages 添加
       if (message.role === "user") {
         // 构建类型安全的请求体
-        const requestBody: ChatRequestOptions = { sandboxId: sandboxId || null };
+        const requestBody: ChatRequestOptions = {};
 
         // 构建 modelConfig 对象
         const modelConfig = {
@@ -511,6 +503,7 @@ export function useCustomChat({ sandboxId, sandboxStatus: _sandboxStatus }: UseC
         if (replyPolicy) requestBody.replyPolicy = replyPolicy;
         if (activeSystemPrompt) requestBody.activeSystemPrompt = activeSystemPrompt;
         if (dulidayToken) requestBody.dulidayToken = dulidayToken;
+        if (defaultWechatId) requestBody.defaultWechatId = defaultWechatId;
         if (maxSteps) requestBody.maxSteps = maxSteps;
         if (agentId) requestBody.agentId = agentId;
 
@@ -540,7 +533,6 @@ export function useCustomChat({ sandboxId, sandboxStatus: _sandboxStatus }: UseC
     [
       sendMessage,
       setMessages,
-      sandboxId,
       currentBrand,
       brandPriorityStrategy,
       chatModel,
@@ -552,6 +544,7 @@ export function useCustomChat({ sandboxId, sandboxStatus: _sandboxStatus }: UseC
       replyPolicy,
       activeSystemPrompt,
       dulidayToken,
+      defaultWechatId,
       maxSteps,
       agentId,
     ]

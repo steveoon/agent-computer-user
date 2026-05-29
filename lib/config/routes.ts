@@ -12,7 +12,6 @@ export const PROTECTED_ROUTES = [
   "/api/chat",
   "/api/sync",
   "/api/test-llm-reply",
-  "/api/desktop-url", // E2B Desktop URL 获取
   "/admin",
 ] as const;
 
@@ -22,10 +21,6 @@ export const PROTECTED_ROUTES = [
 export const PUBLIC_API_ROUTES = [
   "/api/health", // 健康检查，必须避免触发 Supabase 会话检查
   "/api/auth-status", // 认证状态检查
-  "/api/diagnose", // 系统诊断
-  "/api/sandbox-status", // 沙箱状态查询
-  "/api/kill-desktop", // 终止桌面（清理资源）
-  "/api/pause-desktop", // 暂停桌面
 ] as const;
 
 /**

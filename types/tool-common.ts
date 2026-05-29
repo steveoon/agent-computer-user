@@ -37,7 +37,6 @@ export interface ReplyPolicyDraftRuntimeContext {
  * 包含创建工具所需的所有参数
  */
 export interface ToolCreationContext {
-  sandboxId: string | null;
   preferredBrand?: string;
   brandPriorityStrategy?: BrandPriorityStrategy; // 品牌冲突处理策略
   modelConfig?: ModelConfig;
@@ -56,7 +55,6 @@ export interface ToolCreationContext {
  */
 export type ToolCategory =
   | "universal" // 通用工具
-  | "sandbox" // 沙盒工具（需要 E2B）
   | "automation" // 自动化工具（Playwright等）
   | "business" // 业务工具（招聘相关）
   | "communication"; // 通信工具（飞书、微信等）
@@ -70,7 +68,6 @@ export interface ToolDefinition {
   name: string;
   description: string;
   category: ToolCategory;
-  requiresSandbox: boolean;
   // AI SDK 的 Tool 类型是通过 tool() 函数推断的，我们不约束具体类型
   create: (context: ToolCreationContext) => Tool | null;
   /**
@@ -371,22 +368,13 @@ export function createToolDefinition(definition: ToolDefinition): ToolDefinition
  * 类型安全的工具创建包装器
  *
  * 注意：上下文验证（存在性和Schema）已在 createToolsWithStrategy 中完成
- * 本函数专注于沙盒检查和工具创建异常处理
+ * 本函数专注于工具创建异常处理
  */
 export function safeCreateTool(
   definition: ToolDefinition,
   context: ToolCreationContext,
   shouldThrow = false
 ): Tool | null {
-  // 检查沙盒需求
-  if (definition.requiresSandbox && !context.sandboxId) {
-    console.log(`⏭️ 跳过工具 ${definition.name}: 需要sandboxId`);
-    if (shouldThrow) {
-      throw new Error(`工具 ${definition.name} 需要 sandboxId`);
-    }
-    return null;
-  }
-
   // 创建工具
   try {
     return definition.create(context);

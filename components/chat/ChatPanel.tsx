@@ -84,14 +84,10 @@ interface ChatPanelProps {
 
   // 来自其他地方
   currentBrand?: string;
-  sandboxStatus: "running" | "paused" | "unknown";
-  isInitializing: boolean;
   isAuthenticated: boolean;
   chatModel: ModelId;
   classifyModel: ModelId;
   replyModel: ModelId;
-  isDesktopCollapsed?: boolean;
-  onToggleDesktop?: () => void;
 }
 
 export function ChatPanel({
@@ -112,14 +108,10 @@ export function ChatPanel({
   addToolOutput,
   sendMessage,
   currentBrand,
-  sandboxStatus,
-  isInitializing,
   isAuthenticated,
   chatModel,
   classifyModel,
   replyModel,
-  isDesktopCollapsed,
-  onToggleDesktop,
 }: ChatPanelProps) {
   const [containerRef, endRef] = useScrollToBottom();
 
@@ -133,7 +125,6 @@ export function ChatPanel({
         <ChatHeader
           currentBrand={currentBrand}
           messagesCount={messages.length}
-          sandboxStatus={sandboxStatus}
           isLoading={isLoading}
           chatModel={chatModel}
           classifyModel={classifyModel}
@@ -141,8 +132,6 @@ export function ChatPanel({
           envInfo={envInfo}
           onSmartClean={smartClean}
           onClear={clearMessages}
-          isDesktopCollapsed={isDesktopCollapsed}
-          onToggleDesktop={onToggleDesktop}
         />
 
         <ChatMessages
@@ -212,7 +201,6 @@ export function ChatPanel({
           input={input}
           handleInputChange={handleInputChange}
           handleSubmit={handleSubmit}
-          isInitializing={isInitializing}
           isLoading={isLoading}
           status={status}
           stop={stop}

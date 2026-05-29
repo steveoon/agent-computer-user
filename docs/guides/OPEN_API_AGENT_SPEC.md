@@ -2,7 +2,7 @@
 
 目的：本规范面向 AI 编码代理（非人类开发者），读完即可按步骤实现一套对外开放的 Agent 聊天 OpenAPI，与内部 `/api/chat` 解耦，但复用核心能力（模型注册、工具系统、可选消息剪裁与流式输出）。
 
-重点：最小可用默认仅文本对话；通过参数渐进启用剪裁、工具、沙盒、不同流式协议。
+重点：最小可用默认仅文本对话；通过参数渐进启用剪裁、工具和不同流式协议。
 
 ### 1. 范围与目标
 
@@ -13,7 +13,7 @@
   - 流式输出（默认 SSE；支持非流式 JSON）
 - 提供枚举与发现接口：
   - `GET /api/v1/models`：对外许可模型列表
-  - `GET /api/v1/tools`：对外可用工具清单、`requiredContext`、`requiresSandbox`
+  - `GET /api/v1/tools`：对外可用工具清单、`requiredContext`
   - `GET /api/v1/prompt-types`：对外可用的 promptType 枚举值
   - `GET /api/v1/config-schema`：对外公开的上下文/配置字段说明（不含敏感值）
 
@@ -22,7 +22,6 @@
 - 模型：沿用动态模型注册（`getDynamicRegistry(...).languageModel(modelId)`）。对外约定 `model` 为 `provider/model`（可多段，如 `openrouter/openai/gpt-4o`）。当未在许可列表中，返回 `403`。
 - 消息剪裁：将内部 `prunedMessages()` 作为可选优化；默认不启用。
 - 工具：不直接使用内部的 `promptType` 全量映射；对外优先以 `allowedTools` 精确白名单启用。保留 `promptType` 仅匹配“对外公共模板”（若未命中则忽略）。
-- 沙盒：`sandboxId` 可选；需要沙盒的工具若启用且缺失，`400`。
 - 流式：默认 SSE（`text/event-stream`）；支持非流式 JSON（`stream=false` 或 `response.format=json`）。
 
 ### 3. 接口契约（API Contracts）
@@ -51,9 +50,8 @@
   // 系统提示词配置（二选一）
   "systemPrompt": "You are a recruitment assistant.",  // 直接指定，优先级最高
   "promptType": "bossZhipinSystemPrompt",  // 从 context.systemPrompts 查找
-  // 工具配置
-  "allowedTools": ["bash", "zhipin_reply_generator"],
-  "sandboxId": null,
+  // 工具配置（注意：bash 等需本地人工确认执行的工具不对 Open API 开放）
+  "allowedTools": ["zhipin_reply_generator"],
   "context": {
     "preferredBrand": "蜀地源冒菜",
     "modelConfig": {
@@ -174,8 +172,8 @@
 ```json
 {
   "error": "InvalidParameter",
-  "message": "sandboxId is required for tools: computer",
-  "details": { "missing": ["sandboxId"], "tools": ["computer"] },
+  "message": "Missing required context for tools: zhipin_reply_generator",
+  "details": { "missing": ["configData", "replyPrompts"], "tools": ["zhipin_reply_generator"] },
   "statusCode": 400,
   "correlationId": "req-xxxx"
 }
@@ -209,11 +207,8 @@
   "success": true,
   "data": {
     "tools": [
-      { "name": "bash", "requiresSandbox": false, "requiredContext": [] },
-      { "name": "computer", "requiresSandbox": true, "requiredContext": ["sandboxId"] },
       {
         "name": "zhipin_reply_generator",
-        "requiresSandbox": false,
         "requiredContext": ["configData", "replyPrompts"]
       }
     ]
@@ -265,8 +260,7 @@
       "configData": { "type": "ZhipinData", "required": "按工具需要" },
       "replyPrompts": { "type": "ReplyPromptsConfig", "required": "按工具需要" },
       "dulidayToken": { "type": "string|null", "required": "按工具需要" },
-      "defaultWechatId": { "type": "string|null", "required": false },
-      "sandboxId": { "type": "string|null", "required": "当启用 requiresSandbox 工具时" }
+      "defaultWechatId": { "type": "string|null", "required": false }
     }
   }
 }
@@ -363,9 +357,10 @@ export async function middleware(req: Request) {
 - 初始工具集合为空。
 - 若提供 `promptType` 且命中“对外公共模板”，按模板并集入工具名。
 - 合并 `allowedTools`（若为空则保持无工具）。
+- 排除 Open API 不支持的工具（当前为 `bash`）：此类工具依赖本地 HITL（人工确认 + 服务端执行）链路，Open API 无该流程，会被移除并计入 `skipped`（响应头 `X-Tools-Skipped`），即使 `allowedTools` 或 `promptType` 模板包含它们。
 - 对每个待启用工具：
   - 计算 `effectiveContext = { ...context, ...(toolContext[name]||{}) }`。
-  - 读取工具定义中的 `requiredContext` 与 `requiresSandbox`（来自工具注册表）。
+  - 读取工具定义中的 `requiredContext`（来自工具注册表）。
   - 静态校验：缺失字段按 `contextStrategy` 处理（error/skip/report）。
   - 通过安全创建器实例化（失败则按 `contextStrategy` 处理）。
 
@@ -377,19 +372,13 @@ export async function middleware(req: Request) {
   - 400：参数/上下文问题
   - 401：鉴权
   - 403：模型/工具不被允许
-  - 409：沙盒状态问题
   - 429：频率限制
   - 500：内部错误（带 `correlationId`）
-
-6. 清理逻辑
-
-- 若流式/工具执行触发沙箱错误（根据项目已有 `shouldCleanupSandbox` 判定），尝试清理并记录日志。
 
 ### 5. 对外工具策略（Required Context）
 
 - 统一通过工具定义上的 `requiredContext: (keyof ToolCreationContext)[]` 声明创建期必需上下文，服务端在实例化前做静态校验。
 - 典型示例：
-  - `computer`：`["sandboxId"]`
   - `zhipin_reply_generator`：`["configData","replyPrompts"]`
   - `duliday_*`：`["dulidayToken"]`
 - 可通过 `/api/v1/tools` 提前发现要求；通过 `validateOnly=true` 做干跑校验；通过 `toolContext[name]` 为个别工具补齐上下文而不影响全局。
@@ -421,7 +410,7 @@ export async function middleware(req: Request) {
 
 - 新增 `GET /api/v1/tools` 路由：
   - 维护一份“对外工具白名单”常量（建议放置 `lib/tools/open-api-whitelist.ts`）。
-  - 从注册表取每个工具的 `requiresSandbox` 与 `requiredContext` 并筛选白名单输出。
+  - 从注册表取每个工具的 `requiredContext` 并筛选白名单输出。
 
 4. 配置 Schema 接口
 
@@ -475,6 +464,6 @@ data: {"type":"done"}
 
 - 若未来对外启用 `promptType` 模板，需在文档中明确“公共模板”ID 和对应工具集，否则一律忽略 `promptType`。
 - 对外工具白名单与模型白名单应集中配置，便于审计与灰度。
-- 对不能安全降级的上下文字段（如 `sandboxId`, `dulidayToken`）务必列入工具的 `requiredContext`。
+- 对不能安全降级的上下文字段（如 `dulidayToken`）务必列入工具的 `requiredContext`。
 
 —— 以上规范即为 AI 代理的实施蓝图，可直接按“任务清单”逐项落地实现。

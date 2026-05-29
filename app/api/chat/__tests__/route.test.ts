@@ -21,10 +21,6 @@ vi.mock("@/lib/model-registry/dynamic-registry", () => ({
   })),
 }));
 
-vi.mock("@/lib/e2b/utils", () => ({
-  killDesktop: vi.fn(),
-}));
-
 vi.mock("@/lib/loaders/system-prompts.loader", () => ({
   getBossZhipinSystemPrompt: vi.fn(() => "Mock Boss直聘系统提示词"),
   getBossZhipinLocalSystemPrompt: vi.fn(() => "Mock Boss直聘本地系统提示词"),
@@ -63,7 +59,6 @@ describe("Chat API Route", () => {
       method: "POST",
       body: JSON.stringify({
         messages,
-        sandboxId: "test-sandbox",
         preferredBrand: "测试品牌",
       }),
     });
@@ -125,7 +120,6 @@ describe("Chat API Route", () => {
       method: "POST",
       body: JSON.stringify({
         messages,
-        sandboxId: "test-sandbox",
         preferredBrand: "测试品牌",
         activeSystemPrompt: "bossZhipinSystemPrompt",
       }),
@@ -175,7 +169,6 @@ describe("Chat API Route", () => {
       method: "POST",
       body: JSON.stringify({
         messages,
-        sandboxId: "test-sandbox",
         preferredBrand: "测试品牌",
       }),
     });
@@ -209,7 +202,6 @@ describe("Chat API Route", () => {
       method: "POST",
       body: JSON.stringify({
         messages,
-        sandboxId: "test-sandbox",
         preferredBrand: "测试品牌",
       }),
     });

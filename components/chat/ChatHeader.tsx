@@ -1,6 +1,6 @@
 "use client";
 
-import { Settings2, Settings, FlaskConical, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Settings2, Settings, FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandSelector } from "@/components/brand-selector";
 import { UserNav } from "@/components/user-nav";
@@ -14,7 +14,6 @@ import { AgentPopover } from "@/components/agent-management";
 interface ChatHeaderProps {
   currentBrand?: string;
   messagesCount: number;
-  sandboxStatus: "running" | "paused" | "unknown";
   isLoading: boolean;
   chatModel: ModelId;
   classifyModel: ModelId;
@@ -25,13 +24,10 @@ interface ChatHeaderProps {
   };
   onSmartClean: () => void;
   onClear: () => void;
-  isDesktopCollapsed?: boolean;
-  onToggleDesktop?: () => void;
 }
 
 export function ChatHeader({
   messagesCount,
-  sandboxStatus,
   isLoading,
   chatModel,
   classifyModel,
@@ -39,8 +35,6 @@ export function ChatHeader({
   envInfo,
   onSmartClean,
   onClear,
-  isDesktopCollapsed,
-  onToggleDesktop,
 }: ChatHeaderProps) {
   const { resolvedTheme } = useTheme();
   const logoSrc = resolvedTheme === "dark" ? "/dark_1x-removebg.png" : "/light_1x-removebg.png";
@@ -53,24 +47,8 @@ export function ChatHeader({
     >
       {/* 顶部栏：Logo、用户、主操作 */}
       <div className="flex justify-between items-center h-9">
-        {/* 左侧：Logo & 侧边栏开关 */}
+        {/* 左侧：Logo */}
         <div className="flex items-center gap-3">
-          {onToggleDesktop && (
-            <Button
-              onClick={onToggleDesktop}
-              variant="ghost"
-              size="sm"
-              className="h-8 w-8 p-0 hover:bg-white/50 dark:hover:bg-slate-800/50 rounded-full"
-              title={isDesktopCollapsed ? "展开沙盒面板" : "折叠沙盒面板"}
-            >
-              {isDesktopCollapsed ? (
-                <PanelLeftOpen className="h-4 w-4 text-slate-600 dark:text-slate-400" />
-              ) : (
-                <PanelLeftClose className="h-4 w-4 text-slate-600 dark:text-slate-400" />
-              )}
-            </Button>
-          )}
-
           <div className="relative h-6 w-32 flex-shrink-0">
             <Image
               src={logoSrc}
@@ -101,27 +79,6 @@ export function ChatHeader({
         <div className="flex items-center gap-3">
           {/* 状态指示器 (紧凑版) */}
           <div className="flex items-center gap-3 text-[10px] text-slate-500 dark:text-slate-400 bg-white/40 dark:bg-slate-800/40 px-2 py-1 rounded-full border border-white/20 shadow-sm backdrop-blur-sm">
-            <div className="flex items-center gap-1.5" title={`沙盒状态: ${sandboxStatus}`}>
-              <div
-                className={`w-1.5 h-1.5 rounded-full ${
-                  sandboxStatus === "running"
-                    ? "bg-green-500 shadow-[0_0_4px_rgba(34,197,94,0.4)]"
-                    : sandboxStatus === "paused"
-                      ? "bg-yellow-500"
-                      : "bg-gray-400"
-                }`}
-              ></div>
-              <span className="font-medium hidden sm:inline">
-                {sandboxStatus === "running"
-                  ? "运行中"
-                  : sandboxStatus === "paused"
-                    ? "暂停"
-                    : "未知"}
-              </span>
-            </div>
-
-            <div className="w-px h-2.5 bg-slate-300 dark:bg-slate-600 opacity-50"></div>
-
             <div className="flex items-center gap-1.5" title={`当前环境: ${envInfo.environment}`}>
               <div className="w-1.5 h-1.5 bg-brand-primary rounded-full"></div>
               <span className="font-medium capitalize hidden sm:inline">{envInfo.environment}</span>

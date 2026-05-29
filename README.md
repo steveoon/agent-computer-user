@@ -1,7 +1,7 @@
 <h1 align="center">AI智能招聘与办公自动化平台</h1>
 
 <p align="center">
-  基于Next.js 15构建的企业级智能招聘助手，集成了多模型AI对话、桌面自动化、智能回复生成等功能，助力HR提升招聘效率和候选人体验。
+  基于Next.js 15构建的企业级智能招聘助手，集成了多模型AI对话、本地浏览器自动化、智能回复生成等功能，助力HR提升招聘效率和候选人体验。
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@
 
 - **智能回复生成**：两阶段AI架构（分类→生成），支持16种招聘和考勤场景的智能回复
 - **多模型集成**：
-  - Anthropic Claude (支持Computer Use功能)
+  - Anthropic Claude
   - 阿里通义千问 (qwen-turbo/qwen-plus/qwen-max)
   - OpenAI GPT系列
   - Google Gemini
@@ -34,12 +34,12 @@
 - **动态模型切换**：运行时切换AI模型，无需重启应用
 - **智能降级机制**：AI服务不可用时自动降级到规则引擎
 
-### 🖥️ 桌面自动化能力
+### 🖥️ 本地自动化能力
 
-- **E2B集成**：通过E2B沙箱环境实现安全的桌面自动化
-- **Computer Use**：支持Claude的计算机使用功能，可以像人一样操作电脑
-- **截图与交互**：支持屏幕截图、鼠标点击、键盘输入等桌面操作
-- **中文输入支持**：完善的中文IME支持，适配国内应用场景
+- **本地工具调用**：通过 AI SDK 工具注册表统一启用 `bash`、截图分析和业务自动化工具
+- **浏览器自动化**：基于 Playwright/MCP 执行网页抓取、页面操作和招聘平台流程
+- **截图与分析**：支持页面截图、AI截图分析和结构化结果回传
+- **人工确认执行**：`bash` 工具走本地 HITL 流程，由前端展示命令并等待用户确认
 
 ### 💼 招聘业务定制
 
@@ -74,8 +74,8 @@
 
 ### 🔒 安全与合规
 
-- **沙箱执行环境**：危险命令在E2B沙箱中隔离执行
-- **命令黑名单**：内置危险命令检测和拦截
+- **工具执行边界**：工具按注册表白名单和上下文要求启用
+- **命令确认机制**：本地命令通过 HITL 交互确认后执行
 - **环境变量隔离**：构建时和运行时变量严格分离
 - **生产环境保护**：生产环境下的额外安全限制
 
@@ -114,9 +114,6 @@
    DEEPSEEK_API_KEY=your_deepseek_key          # DeepSeek（可选）
    OPENROUTER_API_KEY=your_openrouter_key      # OpenRouter（可选）
    GEMINI_API_KEY=your_google_gemini_key       # Google Gemini（可选）
-
-   # E2B桌面自动化（Computer Use功能必需）
-   E2B_API_KEY=your_e2b_key
 
    # Supabase认证（可选，不配置则以独立模式运行）
    NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
@@ -185,12 +182,12 @@ npx tsc --noEmit      # TypeScript类型检查
 3. 查看网络请求确认AI API调用情况
 4. 测试降级机制：故意使用错误的API密钥
 
-#### 🖥️ Desktop自动化调试
+#### 🖥️ 本地自动化调试
 
-1. 确保E2B_API_KEY配置正确
-2. 使用 `/api/diagnose` 检查E2B连接状态
-3. 查看 `lib/e2b/tool.ts` 中的日志输出
-4. 测试中文输入时参考 `docs/CHINESE_INPUT_GUIDE.md`
+1. 使用 `/api/health` 检查服务状态
+2. 查看 `lib/tools/tool-registry.ts` 确认工具是否被当前 `promptType` 启用
+3. 查看 `lib/tools/bash-tool.ts` 确认本地命令工具的输入输出契约
+4. 使用 Playwright/MCP 相关工具时先运行 `pnpm test:mcp-connection`
 
 #### 🐛 常见问题
 
@@ -222,7 +219,7 @@ npx tsc --noEmit      # TypeScript类型检查
 
 1. **配置加载**: `ConfigInitializer` → `configService` → Components
 2. **智能回复**: Message → Classification → Reply Generation
-3. **桌面自动化**: User Action → E2B Tools → Desktop → Result
+3. **本地自动化**: User Action → Tool Registry → Local Tool/MCP → Result
 4. **模型选择**: `useModelConfigStore` → Provider → AI SDK
 
 ### 目录结构
@@ -237,8 +234,7 @@ npx tsc --noEmit      # TypeScript类型检查
 ├── lib/                   # 核心逻辑
 │   ├── services/         # 单例服务
 │   ├── stores/           # Zustand状态管理
-│   ├── tools/            # AI工具集成
-│   └── e2b/              # 桌面自动化
+│   └── tools/            # AI工具集成
 └── types/                # TypeScript类型定义
 ```
 
@@ -350,7 +346,7 @@ curl http://localhost:3000/api/health  # 健康检查
 
 2. **命令执行安全**
    - 危险命令黑名单检测
-   - E2B沙箱隔离执行
+   - 本地命令通过 HITL 人工确认后执行
    - 生产环境额外限制
 
 3. **数据安全**
@@ -414,7 +410,6 @@ chore: 构建或辅助工具变动
 
 - [Next.js文档](https://nextjs.org/docs)
 - [AI SDK文档](https://sdk.vercel.ai/docs)
-- [E2B文档](https://e2b.dev/docs)
 - [项目Wiki](./docs/)
 - [更新日志](./CHANGELOG.md)
 

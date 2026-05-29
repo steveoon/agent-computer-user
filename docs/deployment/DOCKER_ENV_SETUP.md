@@ -43,13 +43,6 @@ DASHSCOPE_API_KEY=your_key
 GEMINI_API_KEY=your_key
 ```
 
-以及：
-
-```bash
-# E2B Desktop (用于桌面自动化)
-E2B_API_KEY=your_key
-```
-
 ## 快速设置步骤
 
 1. **复制环境变量模板**
@@ -72,7 +65,6 @@ E2B_API_KEY=your_key
    ```bash
    # .env 文件内容
    ANTHROPIC_API_KEY=sk-ant-xxxxx
-   E2B_API_KEY=e2b_xxxxx
    ```
 
 4. **运行 Docker Compose**

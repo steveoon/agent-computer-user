@@ -9,9 +9,8 @@ import {
   consumeStream,
 } from "ai";
 import type { UIMessage } from "ai";
-import { killDesktop } from "@/lib/e2b/utils";
 import { createAndFilterTools } from "@/lib/tools/tool-registry";
-import { prunedMessages, shouldCleanupSandbox } from "@/lib/utils";
+import { prunedMessages } from "@/lib/utils";
 import { getDynamicRegistry } from "@/lib/model-registry/dynamic-registry";
 import { getBossZhipinSystemPrompt } from "@/lib/loaders/system-prompts.loader";
 import { DEFAULT_PROVIDER_CONFIGS, DEFAULT_MODEL_CONFIG } from "@/lib/config/models";
@@ -27,7 +26,7 @@ import {
 } from "@/lib/services/recruitment-event";
 import { wrapToolsWithAbortSignal } from "@/lib/ai/abort-utils";
 
-// Allow streaming responses up to 5 minutes (for computer use scenarios)
+// Allow streaming responses up to 5 minutes for multi-step tool workflows.
 export const maxDuration = 300;
 
 // 系统提示词配置映射 - 避免重复的三元表达式和 if-else 分支
@@ -51,26 +50,6 @@ const PROMPT_CONFIG: Record<string, { label: string; loader: () => Promise<strin
     },
   },
 };
-
-// 清理沙箱的公共函数
-async function cleanupSandboxIfNeeded(sandboxId: string | null, error: unknown, context: string) {
-  // 如果没有sandboxId，无需清理
-  if (!sandboxId) {
-    return;
-  }
-
-  if (shouldCleanupSandbox(error)) {
-    try {
-      console.log(`🧹 开始清理沙箱: ${sandboxId} (${context})`);
-      await killDesktop(sandboxId);
-      console.log(`✅ 沙箱清理完成: ${sandboxId}`);
-    } catch (cleanupError) {
-      console.warn(`Failed to cleanup sandbox in ${context}:`, cleanupError);
-    }
-  } else {
-    console.log(`🔄 保留沙箱环境，可继续使用: ${sandboxId} (${context})`);
-  }
-}
 
 // 处理错误消息的辅助函数
 function handleStreamError(error: unknown): string {
@@ -150,7 +129,6 @@ function handleStreamError(error: unknown): string {
 export async function POST(req: Request) {
   const {
     messages,
-    sandboxId,
     preferredBrand,
     brandPriorityStrategy,
     modelConfig,
@@ -244,7 +222,6 @@ export async function POST(req: Request) {
       // 使用新的工具注册表系统创建和过滤工具（用 resolvedPromptType 确保与提示词一致）
       const filteredTools = createAndFilterTools(
         {
-          sandboxId,
           preferredBrand,
           brandPriorityStrategy,
           modelConfig,
@@ -375,8 +352,6 @@ export async function POST(req: Request) {
             stopWhen: stepCountIs(maxSteps || 30),
             onAbort: async ({ steps }) => {
               console.log(`⏹️ Stream被客户端中止 | 已完成步数: ${steps.length}`);
-              // 清理沙箱资源
-              await cleanupSandboxIfNeeded(sandboxId, new Error("User aborted"), "Stream aborted");
             },
             onStepFinish: async ({ finishReason, usage, toolCalls, toolResults }) => {
               const toolInfo = toolCalls?.length
@@ -446,8 +421,6 @@ export async function POST(req: Request) {
                 });
               }
 
-              // 清理沙箱
-              await cleanupSandboxIfNeeded(sandboxId, error, "Stream generation");
             },
           });
 
@@ -470,9 +443,6 @@ export async function POST(req: Request) {
       });
     } catch (error) {
       console.error("Chat API error:", error);
-
-      // 清理沙箱
-      await cleanupSandboxIfNeeded(sandboxId, error, "Chat API");
 
       return new Response(JSON.stringify({ error: "Internal Server Error" }), {
         status: 500,

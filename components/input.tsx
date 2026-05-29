@@ -11,7 +11,6 @@ const MAX_HEIGHT = 200;
 interface InputProps {
   input: string;
   handleInputChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => void;
-  isInitializing: boolean;
   isLoading: boolean;
   status: string;
   stop: () => void;
@@ -24,7 +23,6 @@ interface InputProps {
 export const Input = ({
   input,
   handleInputChange,
-  isInitializing,
   isLoading,
   status,
   stop,
@@ -41,7 +39,7 @@ export const Input = ({
   const [isStopping, setIsStopping] = useState(false);
 
   // 更智能的禁用逻辑：只有在真正加载中且没有错误时才禁用，或者用户未认证
-  const shouldDisable = (isLoading && !error) || isInitializing || !isAuthenticated;
+  const shouldDisable = (isLoading && !error) || !isAuthenticated;
 
   // 判断是否应该显示"继续"按钮
   // 条件：状态为 ready，且 lastFinishReason 为 "tool-calls"（被步数限制中断）

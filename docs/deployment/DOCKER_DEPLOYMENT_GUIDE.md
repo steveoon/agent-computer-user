@@ -178,9 +178,6 @@ OPENAI_API_KEY=your_key_here
 OPENROUTER_API_KEY=your_key_here
 GEMINI_API_KEY=your_key_here
 
-# E2B Desktop
-E2B_API_KEY=your_key_here
-
 # Supabase (可选)
 NEXT_PUBLIC_SUPABASE_URL=your_url_here
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_key_here
@@ -293,12 +290,12 @@ WARN[0000] The "OPENAI_API_KEY" variable is not set. Defaulting to a blank strin
    }
    ```
 
-2. **检查MCP状态**
+2. **检查服务状态**
 
-   访问诊断端点：
+   访问健康检查端点：
 
    ```bash
-   curl http://localhost:3000/api/diagnose
+   curl http://localhost:3000/api/health
    ```
 
 ## 性能优化建议

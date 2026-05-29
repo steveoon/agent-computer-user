@@ -25,8 +25,6 @@ interface MobileChatLayoutProps {
 
   // 来自其他地方
   currentBrand?: string;
-  sandboxStatus: "running" | "paused" | "unknown";
-  isInitializing: boolean;
   isAuthenticated: boolean;
   chatModel: ModelId;
   classifyModel: ModelId;

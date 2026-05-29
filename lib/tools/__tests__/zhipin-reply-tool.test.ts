@@ -27,7 +27,6 @@ describe("zhipinReplyTool - 创建期 Schema 验证", () => {
     };
 
     baseContext = {
-      sandboxId: null,
       preferredBrand: "测试品牌",
       modelConfig: DEFAULT_MODEL_CONFIG,
       replyPolicy: validReplyPrompts,

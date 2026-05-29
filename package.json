@@ -61,7 +61,6 @@
     "@ai-sdk/openai-compatible": "^2.0.33",
     "@ai-sdk/provider-utils": "^4.0.17",
     "@ai-sdk/react": "^3.0.110",
-    "@e2b/desktop": "1.9.2",
     "@modelcontextprotocol/sdk": "^1.25.1",
     "@openrouter/ai-sdk-provider": "^2.2.3",
     "@playwright/mcp": "0.0.68",

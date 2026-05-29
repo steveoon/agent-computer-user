@@ -11,6 +11,15 @@ import type { ToolCreationContext, ToolSet } from "@/types/tool-common";
 import type { ContextStrategy, ValidationReport, ToolContextMap } from "@/types/api";
 
 /**
+ * Open API 不支持的工具集合
+ *
+ * `bash` 依赖本地 HITL 链路（前端人工确认 + 服务端 executeBashCommandLocally 执行），
+ * 而 `/api/v1/*` 端点没有该确认/执行流程，启用后会产生无法完成的工具调用。
+ * 因此在对外工具集中显式排除，并通过 skipped 反馈给客户端。
+ */
+const OPEN_API_EXCLUDED_TOOLS = new Set<string>(["bash"]);
+
+/**
  * 归一化消息
  * 将 {role, content} 格式转换为 AI SDK v5 UIMessage 格式
  *
@@ -337,27 +346,50 @@ export function buildToolSet(
     allowedTools.forEach(name => toolNames.add(name));
   }
 
-  // 如果没有任何工具，返回空集合
+  // 移除 Open API 不支持的工具（如 bash），并记录到 skipped/验证报告中
+  const excludedSkips: ToolCreationResult["skipped"] = [];
+  for (const name of OPEN_API_EXCLUDED_TOOLS) {
+    if (toolNames.delete(name)) {
+      excludedSkips.push({
+        name,
+        reason: "Tool is not available via Open API (requires local human-in-the-loop execution)",
+      });
+    }
+  }
+
+  // 如果没有任何可用工具，返回空集合（仍需报告被排除的工具）
   if (toolNames.size === 0) {
     return {
       tools: {},
       used: [],
-      skipped: [],
+      skipped: excludedSkips,
       validationReport: {
         valid: true,
         model: { valid: true },
-        tools: [],
+        tools: excludedSkips.map(s => ({ name: s.name, valid: false, error: s.reason })),
       },
     };
   }
 
   // 创建工具
-  return createToolsWithStrategy(
+  const result = createToolsWithStrategy(
     Array.from(toolNames),
     globalContext,
     toolContextMap,
     contextStrategy
   );
+
+  // 合并被排除工具的反馈信息
+  if (excludedSkips.length > 0) {
+    result.skipped.push(...excludedSkips);
+    if (result.validationReport) {
+      for (const s of excludedSkips) {
+        result.validationReport.tools.push({ name: s.name, valid: false, error: s.reason });
+      }
+    }
+  }
+
+  return result;
 }
 
 /**

@@ -79,19 +79,11 @@ vi.mock("@/lib/tools/tool-registry", () => {
   const mockToolRegistry = {
     bash: {
       name: "bash",
-      requiresSandbox: false,
       requiredContext: [],
-      create: vi.fn().mockReturnValue({}),
-    },
-    computer: {
-      name: "computer",
-      requiresSandbox: true,
-      requiredContext: ["sandboxId"],
       create: vi.fn().mockReturnValue({}),
     },
     zhipin_reply_generator: {
       name: "zhipin_reply_generator",
-      requiresSandbox: false,
       requiredContext: ["configData", "replyPolicy"],
       create: vi.fn().mockReturnValue({}),
     },
@@ -105,32 +97,21 @@ vi.mock("@/lib/tools/tool-registry", () => {
       "bossZhipinLocalSystemPrompt",
       "generalComputerSystemPrompt",
     ],
-    getToolsForPrompt: vi.fn().mockReturnValue(["bash", "computer"]),
+    getToolsForPrompt: vi.fn().mockReturnValue(["bash"]),
   };
 });
 
 // Mock safeCreateTool
 vi.mock("@/types/tool-common", () => ({
-  safeCreateTool: vi.fn((toolDef, context, shouldThrow = false) => {
-    // 模拟真实的验证逻辑：
-    // zhipin_reply_generator 需要 configData 和 replyPolicy
-    // computer 需要 sandboxId
+    safeCreateTool: vi.fn((toolDef, context, shouldThrow = false) => {
+      // 模拟真实的验证逻辑：
+      // zhipin_reply_generator 需要 configData 和 replyPolicy
 
     if (toolDef.name === "zhipin_reply_generator") {
       if (!context?.configData || !context?.replyPolicy) {
         const error = new Error(
           `工具 ${toolDef.name} 上下文验证失败：缺少 configData 或 replyPolicy`
         );
-        if (shouldThrow) {
-          throw error;
-        }
-        return null;
-      }
-    }
-
-    if (toolDef.name === "computer") {
-      if (!context?.sandboxId) {
-        const error = new Error(`工具 ${toolDef.name} 需要 sandboxId`);
         if (shouldThrow) {
           throw error;
         }
@@ -188,24 +169,21 @@ describe("POST /api/v1/chat", () => {
       bash: {
         name: "bash",
         description: "Execute bash commands",
-        category: "sandbox" as const,
-        requiresSandbox: false,
+        category: "universal" as const,
         requiredContext: [],
         create: vi.fn().mockReturnValue({}),
       },
-      computer: {
-        name: "computer",
-        description: "Computer use tool",
-        category: "sandbox" as const,
-        requiresSandbox: true,
-        requiredContext: ["sandboxId"],
+      feishu: {
+        name: "feishu",
+        description: "Send Feishu messages",
+        category: "communication" as const,
+        requiredContext: [],
         create: vi.fn().mockReturnValue({}),
       },
       zhipin_reply_generator: {
         name: "zhipin_reply_generator",
         description: "Generate Zhipin reply",
         category: "business" as const,
-        requiresSandbox: false,
         requiredContext: ["configData", "replyPolicy"],
         contextSchemas: {
           // Mock ZhipinDataSchema - 简化版本用于测试
@@ -418,10 +396,10 @@ describe("POST /api/v1/chat", () => {
 
     it("应该在 contextStrategy=skip 时跳过缺少上下文的工具", async () => {
       const request = mockRequest({
-        allowedTools: ["bash", "zhipin_reply_generator"],
+        allowedTools: ["feishu", "zhipin_reply_generator"],
         contextStrategy: "skip",
         context: {
-          // bash 不需要上下文，zhipin_reply_generator 缺少上下文
+          // feishu 不需要上下文，zhipin_reply_generator 缺少上下文
         },
       });
 
@@ -434,31 +412,32 @@ describe("POST /api/v1/chat", () => {
       expect(skippedHeader).toBeTruthy();
       expect(skippedHeader).toContain("zhipin_reply_generator");
 
-      // bash 不应该被跳过（不需要上下文）
-      expect(skippedHeader).not.toContain("bash");
+      // feishu 不应该被跳过（不需要上下文）
+      expect(skippedHeader).not.toContain("feishu");
     });
 
-    it("应该在沙盒工具缺少 sandboxId 时返回错误", async () => {
+    it("bash 工具不对 Open API 开放，应被排除并计入 X-Tools-Skipped", async () => {
       const request = mockRequest({
-        allowedTools: ["computer"],
-        contextStrategy: "error",
-        sandboxId: null,
+        allowedTools: ["bash", "feishu"],
+        contextStrategy: "skip",
+        context: {},
       });
 
       const response = await POST(request);
 
-      expect(response.status).toBe(400);
-      const data = await response.json();
-      expect(data.details).toMatchObject({
-        missingContext: expect.arrayContaining(["sandboxId"]),
-      });
+      expect(response.status).toBe(200);
+      const skippedHeader = response.headers.get("X-Tools-Skipped");
+      expect(skippedHeader).toBeTruthy();
+      expect(skippedHeader).toContain("bash");
+      // feishu 仍可用，不应被跳过
+      expect(skippedHeader).not.toContain("feishu");
     });
   });
 
   describe("contextStrategy=report", () => {
     it("应该在 validateOnly=true 时返回验证报告", async () => {
       const request = mockRequest({
-        allowedTools: ["bash", "zhipin_reply_generator"],
+        allowedTools: ["feishu", "zhipin_reply_generator"],
         validateOnly: true,
         context: {
           // zhipin_reply_generator 缺少 configData 和 replyPolicy
@@ -475,10 +454,10 @@ describe("POST /api/v1/chat", () => {
       expect(data).toHaveProperty("tools");
       expect(Array.isArray(data.tools)).toBe(true);
 
-      // 验证 bash 工具应该有效（不需要上下文）
-      const bashTool = data.tools.find((t: { name: string }) => t.name === "bash");
-      expect(bashTool).toMatchObject({
-        name: "bash",
+      // 验证 feishu 工具应该有效（不需要上下文）
+      const feishuTool = data.tools.find((t: { name: string }) => t.name === "feishu");
+      expect(feishuTool).toMatchObject({
+        name: "feishu",
         valid: true,
       });
 
@@ -589,7 +568,6 @@ describe("POST /api/v1/chat", () => {
     it("应该使用 bossZhipinSystemPrompt 模板的工具集", async () => {
       const request = mockRequest({
         promptType: "bossZhipinSystemPrompt",
-        sandboxId: "test-sandbox",
       });
 
       const response = await POST(request);
@@ -988,26 +966,6 @@ describe("POST /api/v1/chat", () => {
       expect(response.status).toBe(502);
       const data = await response.json();
       expect(data.error).toBe("BadGateway");
-    });
-
-    it("promptType 含 computer 且缺少 sandboxId（error 策略）应返回 400", async () => {
-      // 临时修改 mock，让这个 promptType 返回 computer 工具
-      const toolRegistry = await import("@/lib/tools/tool-registry");
-      vi.mocked(toolRegistry.getToolsForPrompt).mockReturnValueOnce(["bash", "computer"]);
-
-      const request = mockRequest({
-        promptType: "bossZhipinSystemPrompt",
-        sandboxId: null,
-        contextStrategy: "error",
-      });
-
-      const response = await POST(request);
-
-      expect(response.status).toBe(400);
-      const data = await response.json();
-      // 路由会把工具创建错误映射到 message 中
-      expect(String(data.message)).toContain("Missing required context");
-      expect(String(data.message)).toContain("sandboxId");
     });
   });
 });

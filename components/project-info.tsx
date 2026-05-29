@@ -24,10 +24,9 @@ export const ProjectInfo = () => {
           </div>
         </div>
         <p>
-          花卷智能体（Huajune Agent）能够自动操控沙盒环境，并为您自动回复 BOSS 直聘上的招聘消息。
+          花卷智能体（Huajune Agent）能够通过本地浏览器自动化工具，协助您回复 BOSS 直聘和鱼泡上的招聘消息。
           <br />
-          如果需要在沙盒环境中正常显示中文，请在初始化沙盒后，先让智能体安装中文字体（如{" "}
-          <code>fonts-noto-cjk</code> 或 <code>fonts-noto</code>）。
+          回复内容会结合品牌、岗位和对话上下文生成，发送前请确认关键信息准确。
         </p>
       </div>
     </motion.div>

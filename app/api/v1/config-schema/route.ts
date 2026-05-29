@@ -67,11 +67,6 @@ const FIELD_DESCRIPTIONS = {
       description: "默认微信号",
     },
   },
-  sandboxId: {
-    type: "string | null",
-    required: "当启用 requiresSandbox 工具时",
-    description: "E2B 沙盒 ID，用于计算机使用工具",
-  },
   toolContext: {
     type: "Record<string, Record<string, unknown>>",
     required: false,

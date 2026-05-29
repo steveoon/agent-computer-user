@@ -18,24 +18,16 @@ vi.mock("@/lib/tools/tool-registry", () => ({
     "generalComputerSystemPrompt",
   ],
   getToolMetadataList: vi.fn().mockReturnValue([
-    {
-      name: "bash",
-      requiresSandbox: false,
-      requiredContext: [],
-    },
-    {
-      name: "computer",
-      requiresSandbox: true,
-      requiredContext: ["sandboxId"],
-    },
+      {
+        name: "bash",
+        requiredContext: [],
+      },
     {
       name: "zhipin_reply_generator",
-      requiresSandbox: false,
       requiredContext: ["configData", "replyPolicy"],
     },
     {
       name: "duliday_job_list",
-      requiresSandbox: false,
       requiredContext: ["dulidayToken"],
     },
   ]),
@@ -44,7 +36,6 @@ vi.mock("@/lib/tools/tool-registry", () => ({
     const mapping: Record<string, string[]> = {
       bossZhipinSystemPrompt: [
         "bash",
-        "computer",
         "zhipin_reply_generator",
         "duliday_job_list",
       ],
@@ -53,7 +44,7 @@ vi.mock("@/lib/tools/tool-registry", () => ({
         "zhipin_reply_generator",
         "duliday_job_list",
       ],
-      generalComputerSystemPrompt: ["bash", "computer"],
+      generalComputerSystemPrompt: ["bash"],
     };
     return mapping[promptType] || [];
   }),
@@ -62,7 +53,6 @@ vi.mock("@/lib/tools/tool-registry", () => ({
 // 工具元数据类型
 interface ToolMetadata {
   name: string;
-  requiresSandbox: boolean;
   requiredContext: string[];
 }
 
@@ -88,7 +78,6 @@ describe("GET /api/v1/tools", () => {
       // 验证返回的工具包含必要字段
       data.data.tools.forEach(tool => {
         expect(tool).toHaveProperty("name");
-        expect(tool).toHaveProperty("requiresSandbox");
         expect(tool).toHaveProperty("requiredContext");
         expect(Array.isArray(tool.requiredContext)).toBe(true);
       });
@@ -115,10 +104,9 @@ describe("GET /api/v1/tools", () => {
 
       // 模拟返回包含内部工具的完整列表
       vi.mocked(getToolMetadataList).mockReturnValueOnce([
-        { name: "bash", description: "Execute bash commands", category: "automation", requiresSandbox: false, requiredContext: [] },
-        { name: "computer", description: "Computer use tool", category: "automation", requiresSandbox: true, requiredContext: ["sandboxId"] },
-        { name: "internal_debug_tool", description: "Internal debug tool", category: "debug", requiresSandbox: false, requiredContext: [] },
-        { name: "zhipin_reply_generator", description: "Generate Zhipin reply", category: "business", requiresSandbox: false, requiredContext: ["configData", "replyPolicy"] },
+        { name: "bash", description: "Execute bash commands", category: "automation", requiredContext: [] },
+        { name: "internal_debug_tool", description: "Internal debug tool", category: "debug", requiredContext: [] },
+        { name: "zhipin_reply_generator", description: "Generate Zhipin reply", category: "business", requiredContext: ["configData", "replyPolicy"] },
       ]);
 
       const response = await callGET();
@@ -132,7 +120,6 @@ describe("GET /api/v1/tools", () => {
 
       // 验证白名单工具存在
       expect(toolNames).toContain("bash");
-      expect(toolNames).toContain("computer");
       expect(toolNames).toContain("zhipin_reply_generator");
     });
   });
@@ -195,7 +182,6 @@ describe("GET /api/v1/tools", () => {
       // 验证每个工具的结构符合文档规范
       data.data.tools.forEach((tool: ToolMetadata) => {
         expect(typeof tool.name).toBe("string");
-        expect(typeof tool.requiresSandbox).toBe("boolean");
         expect(Array.isArray(tool.requiredContext)).toBe(true);
 
         // requiredContext 数组中的每个元素应该是字符串

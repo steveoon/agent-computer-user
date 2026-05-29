@@ -68,7 +68,6 @@ const requiredVars = {
 };
 
 const optionalVars = {
-  E2B_API_KEY: "💻 E2B Desktop Key",
   ANTHROPIC_API_KEY: "🤖 Anthropic API Key",
   DEEPSEEK_API_KEY: "🧠 DeepSeek API Key",
   DASHSCOPE_API_KEY: "🎯 DashScope API Key",

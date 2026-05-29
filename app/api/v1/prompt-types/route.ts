@@ -22,9 +22,9 @@ export async function GET() {
  */
 function getPromptTypeDescription(type: string): string {
   const descriptions: Record<string, string> = {
-    bossZhipinSystemPrompt: "BOSS直聘招聘助手系统提示词",
+    bossZhipinSystemPrompt: "BOSS直聘招聘助手系统提示词（本地自动化）",
     bossZhipinLocalSystemPrompt: "BOSS直聘本地招聘助手系统提示词",
-    generalComputerSystemPrompt: "通用计算机助手系统提示词",
+    generalComputerSystemPrompt: "通用本地工具助手系统提示词",
   };
 
   return descriptions[type] || "未知类型";

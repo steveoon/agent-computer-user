@@ -321,12 +321,12 @@ no_location_match: `附近无门店，按这个话术处理:
 | 考勤咨询 | "出勤要求是什么？"       | 返回 AttendanceRequirement 详情 |
 | 年龄问题 | "我 45 岁了，可以做吗？" | 年龄适合性判断                  |
 
-## 🚀 E2B Tool 集成
+## 🚀 本地工具集成
 
 ### 完整集成实现
 
 ```typescript
-// lib/e2b/tool.ts 中的实现
+// lib/tools/tool-registry.ts 中的工具注册
 import { generateSmartReplyWithLLM } from "@/lib/utils/zhipin-data-loader";
 
 const smartReply = await generateSmartReplyWithLLM(
@@ -339,7 +339,7 @@ const smartReply = await generateSmartReplyWithLLM(
 
 - `candidate_message`: 候选人消息内容
 - `conversation_history`: 对话历史数组
-- `auto_input`: 是否自动输入生成的回复
+- `auto_input`: 是否由平台自动化工具输入生成的回复
 - `reply_context`: 回复上下文类型（可选，LLM 会自动识别）
 
 ## 📊 错误处理和降级机制
